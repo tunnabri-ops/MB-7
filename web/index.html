@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MB-7 — model-based testing studio</title>
+<style>
+  :root { color-scheme: dark; --bg:#0d1117; --panel:#161b22; --line:#30363d; --text:#e6edf3; --dim:#8b949e; --acc:#3fb950; --err:#f85149; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.55 system-ui, sans-serif; background:var(--bg); color:var(--text); }
+  header { padding:20px 24px 8px; }
+  h1 { margin:0; font-size:26px; letter-spacing:.5px; } h1 span { color:var(--acc); }
+  header p { color:var(--dim); margin:4px 0 0; max-width:780px; }
+  main { display:grid; grid-template-columns:1fr 1fr; gap:16px; padding:16px 24px 28px; }
+  @media (max-width:900px){ main{grid-template-columns:1fr;} }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px; }
+  label { display:block; font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:var(--dim); margin-bottom:6px; }
+  textarea, input { width:100%; background:#0d1117; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:10px; font:13px ui-monospace, monospace; }
+  textarea { min-height:340px; resize:vertical; }
+  .row { display:flex; gap:10px; align-items:end; margin-top:10px; flex-wrap:wrap; }
+  .row .field { width:110px; }
+  button { background:var(--acc); color:#04150a; border:0; border-radius:8px; padding:9px 16px; font-weight:650; cursor:pointer; }
+  button.ghost { background:transparent; color:var(--text); border:1px solid var(--line); }
+  pre { white-space:pre-wrap; word-break:break-word; font:13px/1.5 ui-monospace, monospace; margin:0; min-height:340px; }
+  .bad { color:var(--err); } .good { color:var(--acc); }
+</style>
+</head>
+<body>
+<header>
+  <h1>MB<span>-7</span></h1>
+  <p>Describe a system as state + actions + invariants. MB-7 generates seeded, reproducible
+     action sequences, checks every invariant after every step, and shrinks any failure to a
+     minimal replayable trace. The demo bank model below has a real bug — find it.
+     Everything runs in this page; nothing is uploaded.</p>
+</header>
+<main>
+  <section class="panel">
+    <label for="model">Model (JSON)</label>
+    <textarea id="model" spellcheck="false"></textarea>
+    <div class="row">
+      <div class="field"><label for="seed">Seed</label><input id="seed" value="1"></div>
+      <div class="field"><label for="runs">Runs</label><input id="runs" type="number" value="50"></div>
+      <div class="field"><label for="steps">Steps</label><input id="steps" type="number" value="100"></div>
+      <button id="explore">Explore</button>
+      <button id="shrink" class="ghost">Explore + shrink</button>
+      <button id="validate" class="ghost">Validate</button>
+    </div>
+  </section>
+  <section class="panel">
+    <label>Result</label>
+    <pre id="out">Press Explore.</pre>
+  </section>
+</main>
+<script src="/mb7.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  $('model').value = JSON.stringify(window.MB7.DEMO_MODEL, null, 2);
+  function parse() {
+    try { return JSON.parse($('model').value); }
+    catch (e) { $('out').innerHTML = '<span class="bad">JSON error: ' + e.message + '</span>'; return null; }
+  }
+  function opts() { return { seed: $('seed').value || '1', runs: Number($('runs').value) || 50, steps: Number($('steps').value) || 100 }; }
+  function showExplore(r) {
+    let s = 'model "' + r.model + '" · seed ' + r.seed + ' · ' + r.runs + ' runs\n'
+      + 'steps ' + r.totalSteps + ' · distinct states ' + r.distinctStates + ' · transitions ' + r.distinctTransitions + '\n'
+      + 'actions: ' + Object.entries(r.actionCounts).map(([k, v]) => k + '=' + v).join('  ') + '\n';
+    if (r.uncoveredActions.length) s += 'never fired: ' + r.uncoveredActions.join(', ') + '\n';
+    if (r.ok) s += '\n✓ no invariant violated';
+    for (const f of r.failures) {
+      s += '\n✗ ' + f.failure.invariant + ' at step ' + (f.failure.step + 1) + ' (seed ' + f.seed + '): ' + f.failure.message + '\n'
+        + window.MB7.formatSequence(f.sequence) + '\nfinal state: ' + JSON.stringify(f.finalState) + '\n';
+    }
+    return s;
+  }
+  $('explore').onclick = () => { const m = parse(); if (m) $('out').textContent = showExplore(window.MB7.explore(m, opts())); };
+  $('shrink').onclick = () => {
+    const m = parse(); if (!m) return;
+    const o = opts(); const r = window.MB7.explore(m, o);
+    if (r.ok) { $('out').textContent = showExplore(r); return; }
+    const s = window.MB7.shrink(m, r.failures[0].sequence);
+    $('out').textContent = showExplore(r) + '\n— shrunk ' + s.originalLength + ' → ' + s.sequence.length + ' steps (' + s.checks + ' checks):\n'
+      + window.MB7.formatSequence(s.sequence) + '\nfinal state: ' + JSON.stringify(s.finalState);
+  };
+  $('validate').onclick = () => {
+    const m = parse(); if (!m) return;
+    const v = window.MB7.validateModel(m, { probe: true });
+    $('out').textContent = (v.ok ? '✓ valid model\n' : '✗ invalid model\n')
+      + v.errors.map((e) => 'error: ' + e).join('\n')
+      + (v.warnings.length ? '\n' + v.warnings.map((w) => 'warning: ' + w).join('\n') : '');
+  };
+</script>
+</body>
+</html>
