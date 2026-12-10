@@ -1,0 +1,97 @@
+{
+  "actions": [
+    {
+      "args": {
+        "price": {
+          "max": 50,
+          "min": 1,
+          "type": "int"
+        }
+      },
+      "effects": [
+        {
+          "push": "items",
+          "value": "price"
+        },
+        {
+          "add": "total",
+          "by": "price"
+        }
+      ],
+      "name": "add",
+      "weight": 4,
+      "when": "!checkedOut && items.length < 5"
+    },
+    {
+      "effects": [
+        {
+          "add": "total",
+          "by": "-items[items.length - 1]"
+        },
+        {
+          "pop": "items"
+        }
+      ],
+      "name": "removeLast",
+      "weight": 2,
+      "when": "!checkedOut && items.length > 0"
+    },
+    {
+      "effects": [
+        {
+          "set": "items",
+          "to": "[]"
+        },
+        {
+          "set": "total",
+          "to": "0"
+        }
+      ],
+      "name": "clear",
+      "weight": 1,
+      "when": "!checkedOut"
+    },
+    {
+      "effects": [
+        {
+          "set": "checkedOut",
+          "to": "true"
+        }
+      ],
+      "name": "checkout",
+      "weight": 1,
+      "when": "items.length > 0"
+    },
+    {
+      "effects": [
+        {
+          "set": "checkedOut",
+          "to": "false"
+        }
+      ],
+      "name": "reopen",
+      "weight": 1
+    }
+  ],
+  "description": "A cart that holds at most 5 items and whose total always matches its items.",
+  "initial": {
+    "checkedOut": false,
+    "items": [],
+    "total": 0
+  },
+  "invariants": [
+    {
+      "expr": "items.length <= 5",
+      "name": "capacity"
+    },
+    {
+      "expr": "total >= 0",
+      "name": "total-non-negative"
+    },
+    {
+      "expr": "items.length > 0 || total == 0",
+      "name": "empty-means-zero"
+    }
+  ],
+  "name": "shopping-cart"
+}

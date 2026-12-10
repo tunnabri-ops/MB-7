@@ -1,0 +1,90 @@
+{
+  "name": "bank-account",
+  "description": "A bank account that must never go negative and never exceed its daily limit.",
+  "initial": {
+    "balance": 100,
+    "frozen": false,
+    "withdrawnToday": 0
+  },
+  "actions": [
+    {
+      "name": "deposit",
+      "weight": 3,
+      "args": {
+        "amount": {
+          "type": "int",
+          "min": 1,
+          "max": 200
+        }
+      },
+      "effects": [
+        {
+          "add": "balance",
+          "by": "amount"
+        }
+      ]
+    },
+    {
+      "name": "withdraw",
+      "weight": 3,
+      "when": "!frozen",
+      "args": {
+        "amount": {
+          "type": "int",
+          "min": 1,
+          "max": 150
+        }
+      },
+      "effects": [
+        {
+          "add": "balance",
+          "by": "-amount"
+        },
+        {
+          "add": "withdrawnToday",
+          "by": "amount"
+        }
+      ]
+    },
+    {
+      "name": "freeze",
+      "weight": 1,
+      "effects": [
+        {
+          "set": "frozen",
+          "to": "true"
+        }
+      ]
+    },
+    {
+      "name": "unfreeze",
+      "weight": 1,
+      "effects": [
+        {
+          "set": "frozen",
+          "to": "false"
+        }
+      ]
+    },
+    {
+      "name": "newDay",
+      "weight": 1,
+      "effects": [
+        {
+          "set": "withdrawnToday",
+          "to": "0"
+        }
+      ]
+    }
+  ],
+  "invariants": [
+    {
+      "name": "balance-never-negative",
+      "expr": "balance >= 0"
+    },
+    {
+      "name": "daily-limit",
+      "expr": "withdrawnToday <= 300"
+    }
+  ]
+}

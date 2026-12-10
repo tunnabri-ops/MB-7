@@ -1,0 +1,90 @@
+{
+  "actions": [
+    {
+      "args": {
+        "amount": {
+          "max": 200,
+          "min": 1,
+          "type": "int"
+        }
+      },
+      "effects": [
+        {
+          "add": "balance",
+          "by": "amount"
+        }
+      ],
+      "name": "deposit",
+      "weight": 3
+    },
+    {
+      "args": {
+        "amount": {
+          "max": 150,
+          "min": 1,
+          "type": "int"
+        }
+      },
+      "effects": [
+        {
+          "add": "balance",
+          "by": "-amount"
+        },
+        {
+          "add": "withdrawnToday",
+          "by": "amount"
+        }
+      ],
+      "name": "withdraw",
+      "weight": 3,
+      "when": "!frozen && balance >= amount && withdrawnToday + amount <= 300"
+    },
+    {
+      "effects": [
+        {
+          "set": "frozen",
+          "to": "true"
+        }
+      ],
+      "name": "freeze",
+      "weight": 1
+    },
+    {
+      "effects": [
+        {
+          "set": "frozen",
+          "to": "false"
+        }
+      ],
+      "name": "unfreeze",
+      "weight": 1
+    },
+    {
+      "effects": [
+        {
+          "set": "withdrawnToday",
+          "to": "0"
+        }
+      ],
+      "name": "newDay",
+      "weight": 1
+    }
+  ],
+  "description": "The demo bank model with the missing guards added: withdraw only when the balance and the daily limit allow it.",
+  "initial": {
+    "balance": 100,
+    "frozen": false,
+    "withdrawnToday": 0
+  },
+  "invariants": [
+    {
+      "expr": "balance >= 0",
+      "name": "balance-never-negative"
+    },
+    {
+      "expr": "withdrawnToday <= 300",
+      "name": "daily-limit"
+    }
+  ],
+  "name": "bank-account-fixed"
+}
