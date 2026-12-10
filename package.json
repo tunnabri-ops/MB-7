@@ -1,0 +1,28 @@
+{
+  "bin": {
+    "mb7": "src/cli.js",
+    "mb7-mcp": "src/mcp.js"
+  },
+  "description": "Deterministic model-based testing: describe state, actions and invariants, generate seeded action sequences, check every step, compare a real implementation against the model, and shrink failures to minimal replayable traces. CLI, MCP server and web studio. Zero dependencies.",
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "model-based-testing",
+    "property-based-testing",
+    "deterministic",
+    "simulation",
+    "shrinking",
+    "mcp",
+    "zero-dependency"
+  ],
+  "license": "MIT",
+  "main": "src/mb7.js",
+  "name": "mb-7",
+  "scripts": {
+    "demo": "node src/cli.js demo",
+    "serve": "node src/cli.js serve",
+    "test": "node --test"
+  },
+  "version": "1.0.0"
+}

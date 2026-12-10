@@ -1,0 +1,4 @@
+node_modules/
+*.log
+trace.json
+.DS_Store
